@@ -1,0 +1,8 @@
+# Temporary npm install artifacts (only static files & vendor/liteparse/ are committed)
+node_modules/
+package.json
+package-lock.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db

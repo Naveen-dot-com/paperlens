@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#07090e">
+  <meta name="description" content="PaperLens is a private, browser-only document scanner powered by LiteParse WASM and OCRia-nano-1.5.">
+  <title>PaperLens — Local Document Scanner</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2366d0ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='24' height='24' rx='6' fill='%23090c14' stroke='none'/%3E%3Cpath d='M5 9V7a2 2 0 0 1 2-2h2M15 5h2a2 2 0 0 1 2 2v2M19 15v2a2 2 0 0 1-2 2h-2M9 19H7a2 2 0 0 1-2-2v-2'/%3E%3Crect x='9' y='9' width='6' height='6' rx='1.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2"/>
+            <path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+            <path d="M20 16v2a2 2 0 0 1-2 2h-2"/>
+            <path d="M8 20H6a2 2 0 0 1-2-2v-2"/>
+            <rect x="8" y="8" width="8" height="8" rx="2"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>PaperLens</h1>
+          <p class="brand-subtitle">On-device document scanner</p>
+        </div>
+      </div>
+
+      <div id="status-pill" class="status-pill" data-state="idle" role="status" aria-live="polite" aria-atomic="true">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="status-text">Ready</span>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- Scanner / Camera Card -->
+      <section class="glass-card scanner-card" aria-labelledby="scanner-heading">
+        <h2 id="scanner-heading" class="visually-hidden">Camera Scanner and File Upload</h2>
+
+        <div id="viewfinder" class="viewfinder" data-mode="loading">
+          <video id="camera-video" playsinline autoplay muted aria-label="Live rear camera viewfinder"></video>
+
+          <div class="scan-reticle" aria-hidden="true">
+            <span class="corner tl"></span>
+            <span class="corner tr"></span>
+            <span class="corner bl"></span>
+            <span class="corner br"></span>
+          </div>
+
+          <div id="shutter-flash" class="shutter-flash" aria-hidden="true"></div>
+
+          <div id="drop-overlay" class="drop-overlay" hidden aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 16V4"/>
+              <path d="m7 9 5-5 5 5"/>
+              <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+            <span>Drop PDF or image to scan</span>
+          </div>
+
+          <div id="camera-fallback" class="camera-fallback" hidden>
+            <div class="fallback-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m2 2 20 20"/>
+                <path d="M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16"/>
+                <path d="M9.5 4h5L17 7h3a2 2 0 0 1 2 2v7.5"/>
+                <path d="M14.121 15.121A3 3 0 1 1 9.88 10.88"/>
+              </svg>
+            </div>
+            <p id="fallback-title" class="fallback-title">Camera unavailable</p>
+            <p id="fallback-message" class="fallback-message">Upload a PDF or image, or open your device camera to capture a page.</p>
+            <div class="fallback-actions">
+              <button type="button" id="fallback-upload-btn" class="pill-btn primary-btn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 16V4"/>
+                  <path d="m7 9 5-5 5 5"/>
+                  <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                </svg>
+                Upload File
+              </button>
+              <button type="button" id="fallback-capture-btn" class="pill-btn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                  <circle cx="12" cy="13" r="3"/>
+                </svg>
+                Take Photo
+              </button>
+              <button type="button" id="retry-camera-btn" class="pill-btn ghost-btn">
+                Retry Camera
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="capture-dock">
+          <button type="button" id="upload-btn" class="dock-btn" aria-describedby="upload-hint">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 16V4"/>
+              <path d="m7 9 5-5 5 5"/>
+              <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+            <span>Upload</span>
+          </button>
+
+          <button type="button" id="shutter-btn" class="shutter-btn" aria-label="Capture page" disabled>
+            <span class="shutter-inner" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" id="scan-dock-btn" class="dock-btn scan-dock-btn" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+              <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+              <path d="M7 12h10"/>
+            </svg>
+            <span id="scan-dock-label">Scan</span>
+          </button>
+        </div>
+
+        <p id="upload-hint" class="card-hint">
+          Supports PDF, PNG, JPEG, WebP, TIFF, BMP, GIF, and SVG. Drop files anywhere on the viewfinder.
+        </p>
+
+        <!-- Hidden file inputs -->
+        <input
+          type="file"
+          id="file-input"
+          class="visually-hidden"
+          multiple
+          tabindex="-1"
+          aria-hidden="true"
+          accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff,.bmp,.gif,.svg,application/pdf,image/png,image/jpeg,image/webp,image/tiff,image/bmp,image/gif,image/svg+xml,.docx,.pptx,.xlsx,.doc,.ppt,.xls"
+        >
+        <input
+          type="file"
+          id="capture-input"
+          class="visually-hidden"
+          accept="image/*"
+          capture="environment"
+          tabindex="-1"
+          aria-hidden="true"
+        >
+      </section>
+
+      <!-- Inline notice banner (Office warning, unsupported formats, errors) -->
+      <div id="notice-banner" class="glass-card notice-banner" data-kind="warning" role="alert" hidden>
+        <svg class="notice-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 9v4"/>
+          <path d="M12 17h.01"/>
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        </svg>
+        <p id="notice-text" class="notice-text"></p>
+        <button type="button" id="notice-dismiss-btn" class="icon-btn" aria-label="Dismiss notice">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Multi-page capture queue -->
+      <section id="queue-section" class="glass-card queue-card" aria-labelledby="queue-heading" hidden>
+        <div class="section-header">
+          <div class="title-with-badge">
+            <h2 id="queue-heading">Captured Pages</h2>
+            <span id="queue-count-badge" class="count-badge">0</span>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="clear-queue-btn" class="pill-btn ghost-btn">Clear</button>
+            <button type="button" id="scan-queue-btn" class="pill-btn primary-btn">Scan Pages</button>
+          </div>
+        </div>
+
+        <div id="queue-strip" class="queue-strip" role="region" aria-label="Captured pages queue" tabindex="0"></div>
+      </section>
+
+      <!-- Scan options -->
+      <section class="glass-card options-card" aria-labelledby="options-heading">
+        <h2 id="options-heading" class="visually-hidden">Scan Options</h2>
+
+        <div class="option-row">
+          <div class="option-copy">
+            <label for="clean-scan-toggle" class="option-label">Clean scan filter</label>
+            <p id="clean-scan-desc" class="option-desc">Mild contrast &amp; brightness boost for paper and receipts.</p>
+          </div>
+          <input type="checkbox" id="clean-scan-toggle" switch checked aria-describedby="clean-scan-desc">
+        </div>
+
+        <div class="option-divider" aria-hidden="true"></div>
+
+        <div class="option-row">
+          <div class="option-copy">
+            <label for="fast-en-toggle" class="option-label">Fast English-only model (~7 MB)</label>
+            <p id="fast-en-desc" class="option-desc">Off: full multilingual OCR &amp; layout pack (~55–60 MB). Reloads model on next scan when changed.</p>
+          </div>
+          <input type="checkbox" id="fast-en-toggle" switch aria-describedby="fast-en-desc">
+        </div>
+      </section>
+
+      <!-- Digital Copy & Export Card -->
+      <section class="glass-card output-card" aria-labelledby="output-heading">
+        <div class="section-header">
+          <div class="title-with-badge">
+            <h2 id="output-heading">Digital Copy</h2>
+            <span id="result-meta" class="meta-text">No scan yet</span>
+          </div>
+        </div>
+
+        <label for="output-textarea" class="visually-hidden">Extracted text (editable)</label>
+        <textarea
+          id="output-textarea"
+          class="output-textarea"
+          rows="9"
+          placeholder="Captured pages and uploaded documents appear here after scanning…"
+          aria-describedby="output-hint"
+        ></textarea>
+        <p id="output-hint" class="card-hint">
+          Editable before copying or downloading as <code>.txt</code> or <code>.md</code>. Searchable PDF uses the original page layout and OCR boxes.
+        </p>
+
+        <div class="export-actions">
+          <button type="button" id="download-pdf-btn" class="pill-btn primary-btn" disabled>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <path d="M14 2v6h6"/>
+              <path d="M12 18v-6"/>
+              <path d="m9 15 3 3 3-3"/>
+            </svg>
+            Download Digital PDF
+          </button>
+
+          <button type="button" id="copy-text-btn" class="pill-btn" disabled>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <span id="copy-btn-label">Copy Text</span>
+          </button>
+
+          <button type="button" id="download-txt-btn" class="pill-btn" disabled>
+            Download .txt
+          </button>
+
+          <button type="button" id="download-md-btn" class="pill-btn" disabled>
+            Download .md
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>
+        100% local processing with LiteParse WASM &amp; OCRia-nano-1.5 — documents never leave your device. OCR weights download once on your first scan.
+      </p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,36 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_liteparse_free: (a: number, b: number) => void;
+export const __wbg_ocrianano_free: (a: number, b: number) => void;
+export const __wbg_parsesession_free: (a: number, b: number) => void;
+export const liteparse_config: (a: number) => any;
+export const liteparse_isComplex: (a: number, b: number, c: number) => any;
+export const liteparse_new: (a: any) => [number, number, number];
+export const liteparse_openBatchSession: (a: number, b: number, c: number, d: number) => any;
+export const liteparse_parse: (a: number, b: number, c: number) => any;
+export const liteparse_withOcriaNano: (a: any, b: number) => [number, number, number];
+export const ocrianano_fromUrl: (a: number) => any;
+export const ocrianano_hasLayoutModel: (a: number) => number;
+export const ocrianano_load: (a: any) => [number, number, number];
+export const parsesession_nextBatch: (a: number) => any;
+export const parsesession_totalPages: (a: number) => number;
+export const searchItems: (a: number, b: number, c: any) => [number, number];
+export const __wasm_start: () => void;
+export const getpid: () => number;
+export const pthread_mutex_destroy: (a: number) => number;
+export const pthread_mutex_init: (a: number, b: number) => number;
+export const pthread_mutex_lock: (a: number) => number;
+export const pthread_mutex_unlock: (a: number) => number;
+export const wasm_bindgen__convert__closures_____invoke__h1756cbc8a36b40d5: (a: number, b: number, c: any) => [number, number];
+export const wasm_bindgen__convert__closures_____invoke__h1655e67004fe63d3: (a: number, b: number, c: any, d: any) => void;
+export const __wbindgen_export: WebAssembly.Table;
+export const __wbindgen_malloc_command_export: (a: number, b: number) => number;
+export const __wbindgen_realloc_command_export: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_free_command_export: (a: number, b: number, c: number) => void;
+export const __externref_table_alloc_command_export: () => number;
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __wbindgen_destroy_closure_command_export: (a: number, b: number) => void;
+export const __externref_drop_slice_command_export: (a: number, b: number) => void;
+export const __externref_table_dealloc_command_export: (a: number) => void;
+export const __wbindgen_start: () => void;
